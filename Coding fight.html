@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eugene vs Javan">
+<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Eugene%20vs%20Javan%22,%22short_name%22:%22EugeneGame%22,%22display%22:%22standalone%22,%22background_color%22:%22%23000000%22,%22theme_color%22:%22%23000000%22}">Eugene vs Javan - Street Fight</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#111;color:white;text-align:center;font-family:Arial;overflow:hidden}
+#splash{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(#FF0000,#000);z-index:100;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#splash h1{font-size:36px}
+#splash p{font-size:18px;margin-top:10px}
+#splash .big{font-size:90px}
+h1{font-size:22px;padding:5px}
+#game{width:100%;max-width:800px;height:300px;background:linear-gradient(skyblue,lightgreen);margin:auto;position:relative;overflow:hidden;border:3px solid white}
+#ground{width:100%;height:40px;background:#2E7D32;position:absolute;bottom:0}
+.health{width:40%;height:22px;background:#555;border:2px solid white;display:inline-block;border-radius:10px;overflow:hidden;vertical-align:middle}
+#h1{background:lime;width:100%;height:100%}
+#h2{background:lime;width:100%;height:100%}
+#msg{font-size:16px;color:yellow;padding:6px;font-weight:bold}
+.fighter{width:70px;height:145px;position:absolute;bottom:40px;display:flex;flex-direction:column;align-items:center;transition:transform 0.12s}
+.head{width:34px;height:34px;background:#FFDAB9;border:2px solid black;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:12px}
+.head::after{content:"👀"}
+.bodyRow{display:flex;justify-content:center;align-items:flex-start}
+.arm{width:12px;height:42px;background:#333;border:1px solid black;border-radius:6px;transition:all 0.12s;transform-origin:top center}
+.torso{width:32px;height:48px;background:red;border:2px solid black;border-radius:8px;display:flex;justify-content:center;align-items:center;font-size:11px;color:white;font-weight:bold}
+#p2 .torso{background:#007AFF}
+.legs{display:flex;gap:4px}
+.leg{width:13px;height:38px;background:#222;border:1px solid black;border-radius:5px;transition:all 0.12s;transform-origin:top center}
+.nameTag{background:black;color:white;font-size:11px;padding:2px 5px;border-radius:5px;margin-top:2px;font-weight:bold;white-space:nowrap}
+/* PUNCH ANIMATION */
+.punching .arm.rightArm{transform:rotate(-90deg) scaleY(1.4);background:#FFD700}
+.punching{transform:translateX(10px)}
+#p2.punching{transform:translateX(-10px)}
+/* KICK ANIMATION */
+.kicking .leg.rightLeg{transform:rotate(-80deg) scaleY(1.3);background:#FFD700}
+.kicking{transform:translateX(8px)}
+.hit{transform:scale(1.2) rotate(6deg) !important}
+#p1{left:20px}
+#p2{left:78%}
+#p2{transform:scaleX(-1)}
+#p2 .nameTag{transform:scaleX(-1)}
+.controls{display:flex;justify-content:space-between;padding:8px}
+button{width:58px;height:58px;font-size:20px;border-radius:12px;background:#333;color:white;border:2px solid white}
+button:active{background:yellow;color:black;transform:scale(0.95)}
+.punchBtn{background:#FF3B30 !important}
+.kickBtn{background:#FF9800 !important}
+#restart{width:220px;height:45px;border-radius:10px;font-size:16px;background:green;color:white;margin-top:5px}
+#soundBtn{width:220px;height:35px;border-radius:10px;background:#555;color:white;margin-top:5px;font-size:13px}
+  /* WALK ANIMATION - Legs walk! */
+@keyframes walkLeft{
+0%,100%{transform:rotate(25deg)}
+50%{transform:rotate(-25deg)}
+}
+@keyframes walkRight{
+0%,100%{transform:rotate(-25deg)}
+50%{transform:rotate(25deg)}
+}
+@keyframes swingArm{
+0%,100%{transform:rotate(15deg)}
+50%{transform:rotate(-15deg)}
+}
+.walking .leg.leftLeg{animation:walkLeft 0.3s infinite}
+.walking .leg.rightLeg{animation:walkRight 0.3s infinite}
+.walking .arm.leftArm{animation:swingArm 0.3s infinite}
+.walking .arm.rightArm{animation:swingArm 0.3s infinite reverse}
+.walking{transition:human}
+  /* WEAPONS */
+#weapon{position:absolute;bottom:40px;left:150px;font-size:38px;z-index:10;display:none;animation:bounceW 0.6s infinite}
+@keyframes bounceW{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-10px) rotate(10deg)}}
+.hasWeapon .arm.rightArm{font-size:20px}
+.hasWeapon .arm.rightArm::after{content:"🪵";}
+#weaponMsg{font-size:14px;color:#FFD700;font-weight:bold}
+  /* CROWD WATCHING */
+#crowd{width:100%;max-width:800px;height:70px;background:#222;margin:auto;position:relative;overflow:hidden;border:3px solid white;border-bottom:none;display:flex;justify-content:space-around;align-items:flex-end;padding-bottom:5px}
+.crowdPerson{font-size:32px;animation:jumpCrowd 0.8s infinite;transform-origin:bottom center}
+.crowdPerson:nth-child(2){animation-delay:0.1s}
+.crowdPerson:nth-child(3){animation-delay:0.2s}
+.crowdPerson:nth-child(4){animation-delay:0.05s}
+.crowdPerson:nth-child(5){animation-delay:0.3s}
+.crowdPerson:nth-child(6){animation-delay:0.15s}
+.crowdPerson:nth-child(7){animation-delay:0.25s}
+.crowdPerson:nth-child(8){animation-delay:0.0s}
+@keyframes jumpCrowd{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-12px) rotate(5deg) scale(1.1)}}
+#cheerText{font-size:16px;color:#FFD700;font-weight:bold;min-height:22px;background:#111;padding:4px}
+.cheerBig{animation:cheerPop 0.5s}
+@keyframes cheerPop{0%{transform:scale(0.5)}100%{transform:scale(1.2)}}
+  /* SKULL BACKGROUND */
+#game{position:relative}
+#skullBg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.skull{position:absolute;font-size:28px;opacity:0.35;animation:floatSkull 4s infinite}
+.skull.big{font-size:48px;opacity:0.25}
+.skull.small{font-size:18px;opacity:0.5}
+@keyframes floatSkull{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(8deg)}}
+/* Make fighters and ground stay on top of skulls */
+.fighter{z-index:5}
+#ground{z-index:4}
+#weapon{z-index:6}
+</style>
+</head>
+<body>
+<div id="splash"><div class="big">🥊</div><h1>EUGENE vs JAVAN</h1><p>Street Fight - Eldoret</p><p>Loading...</p></div>
+<h1>🥊 EUGENE vs JAVAN</h1>
+<div><b>EUGENE</b> <div class="health"><div id="h1"></div></div> <div class="health"><div id="h2"></div></div> <b>JAVAN</b></div>
+  <div id="crowd">
+  <div class="crowdPerson">🧑🏾</div>
+  <div class="crowdPerson">👩🏾‍🦱</div>
+  <div class="crowdPerson">🧔🏾‍♂️</div>
+  <div class="crowdPerson">👦🏾</div>
+  <div class="crowdPerson">👧🏾</div>
+  <div class="crowdPerson">👵🏾</div>
+  <div class="crowdPerson">🧑🏾‍🦰</div>
+  <div class="crowdPerson">👱🏾‍♀️</div>
+</div>
+<div id="cheerText">👏 Crowd: FIGHT! FIGHT! FIGHT!</div>
+<div id="game">
+  <div id="skullBg">
+  <div class="skull big" style="top:10px;left:10px">☠️</div>
+  <div class="skull" style="top:15px;left:45%;animation-delay:0.5s">💀</div>
+  <div class="skull big" style="top:8px;right:10px;animation-delay:1s">☠️</div>
+  <div class="skull small" style="top:60px;left:20%;animation-delay:0.2s">💀</div>
+  <div class="skull small" style="top:60px;right:20%;animation-delay:0.8s">💀</div>
+  <div class="skull" style="top:110px;left:5%;animation-delay:1.2s">☠️</div>
+  <div class="skull" style="top:110px;right:5%;animation-delay:0.3s">☠️</div>
+  <div class="skull small" style="top:140px;left:35%;animation-delay:0.6s">💀</div>
+  <div class="skull small" style="top:140px;right:35%;animation-delay:1.4s">💀</div>
+  <div class="skull big" style="top:180px;left:50%;animation-delay:0.9s">💀</div>
+  </div>
+  <div id="p1" class="fighter">
+    <div class="head"></div>
+    <div class="bodyRow"><div class="arm leftArm">✋</div><div class="torso">E</div><div class="arm rightArm">✊</div></div>
+    <div class="legs"><div class="leg leftLeg"></div><div class="leg rightLeg"></div></div>
+    <div class="nameTag">EUGENE</div>
+  </div>
+  <div id="p2" class="fighter">
+    <div class="head"></div>
+    <div class="bodyRow"><div class="arm leftArm">✋</div><div class="torso">J</div><div class="arm rightArm">✊</div></div>
+    <div class="legs"><div class="leg leftLeg"></div><div class="leg rightLeg"></div></div>
+    <div class="nameTag">JAVAN</div>
+  </div>
+  <div id="weapon">🪵</div>
+<div id="weaponMsg"></div>
+  <div id="ground"></div>
+</div>
+<div id="msg"><div id="weaponMsg">🪵 Weapon will drop soon...</div>Tap 👊 to PUNCH, 🦵 to KICK!</div>
+  <button id="modeBtn" onclick="switchMode()" style="width:260px;height:45px;border-radius:12px;font-size:15px;background:#9C27B0;color:white;margin-top:5px;font-weight:bold;border:2px solid white">🎮 MODE: 2 PLAYERS - TAP TO PLAY VS COMPUTER 🤖</button>
+<div id="cpuInfo" style="display:none;color:#FFD700;font-size:13px;font-weight:bold">🤖 COMPUTER is playing JAVAN! You are EUGENE!</div>
+<div class="controls">
+<div>
+<button ontouchstart="press('a')" ontouchend="release('a')">◀</button>
+<button ontouchstart="press('d')" ontouchend="release('d')">▶</button>
+<button ontouchstart="press('w')" ontouchend="release('w')">⤒</button>
+<button class="punchBtn" ontouchstart="doPunch(p1,p2)">👊</button>
+<button class="kickBtn" ontouchstart="doKick(p1,p2)">🦵</button>
+</div>
+<div>
+<button ontouchstart="press('left')" ontouchend="release('left')">◀</button>
+<button ontouchstart="press('right')" ontouchend="release('right')">▶</button>
+<button ontouchstart="press('up')" ontouchend="release('up')">⤒</button>
+<button class="punchBtn" ontouchstart="doPunch(p2,p1)">👊</button>
+<button class="kickBtn" ontouchstart="doKick(p2,p1)">🦵</button>
+</div>
+</div>
+<button id="restart" onclick="location.reload()">RESTART 🔄</button>
+<button id="soundBtn" onclick="enableSound()">🔊 TAP HERE FIRST TO TURN ON SOUND</button>
+<p style="font-size:12px;opacity:0.6;margin-top:5px">Eugene vs Javan v3.0 - With Sound!</p>
+
+<script>
+setTimeout(()=>{document.getElementById('splash').style.display='none'},2000);
+let p1={x:20,y:0,hp:100,el:document.getElementById('p1')};
+let p2={x:300,y:0,hp:100,el:document.getElementById('p2')};
+let keys={};
+  let mode='2P';
+let cpuTimer=0;
+  // --- WEAPONS SYSTEM ---
+let weapons=['🪵','🧱','👟','🍾','🥊'];
+let currentWeapon=null;
+let weaponOnGround=false;
+let p1Weapon=null; // how many hits left
+let p2Weapon=null;
+let weaponTimer=0;
+  // --- CROWD CHEERING ---
+let cheers=[
+  '👏 FIGHT! FIGHT! FIGHT!',
+  '🔥 EUGENE! EUGENE! EUGENE!',
+  '💙 JAVAN! JAVAN! JAVAN!',
+  '😱 OOOOH! THAT WAS A BIG HIT!',
+  '🎉 GO GO GO! DON\'T STOP!',
+  '🥊 HIT HIM! HIT HIM!',
+  '😂 HAHA! HE FELL!',
+  '👏 WOOO! BEST FIGHT IN ELDORET!',
+  '📣 SOMEBODY CALL THE CHAMPION!',
+  '🔥 THIS IS BETTER THAN WWE!'
+];
+let cheerTimer=0;
+function crowdCheer(){
+  cheerTimer++;
+  // Change cheer every 3 seconds
+  if(cheerTimer % 180 === 0){
+    let randomCheer=cheers[Math.floor(Math.random()*cheers.length)];
+    let cheerEl=document.getElementById('cheerText');
+    if(cheerEl){
+      cheerEl.innerText='👏 Crowd: '+randomCheer;
+      cheerEl.classList.remove('cheerBig');
+      void cheerEl.offsetWidth; // restart animation
+      cheerEl.classList.add('cheerBig');
+    }
+    // Crowd jumps faster when someone is almost dead!
+    let crowd=document.getElementById('crowd');
+    if(crowd && (p1.hp < 30 || p2.hp < 30)){
+      crowd.style.background='#FF0000';
+      document.getElementById('cheerText').innerText='🔥🔥 CROWD GOING CRAZY! FINISH HIM! 🔥🔥';
+    } else if(crowd){
+      crowd.style.background='#222';
+    }
+  }
+}
+// Special cheer when someone gets hit with weapon
+let oldCheerMsg = document.getElementById('msg');
+
+function spawnWeapon(){
+  if(weaponOnGround) return;
+  if(p1Weapon || p2Weapon) return;
+  let wEl=document.getElementById('weapon');
+  let randomW=weapons[Math.floor(Math.random()*weapons.length)];
+  currentWeapon=randomW;
+  wEl.innerText=randomW;
+  wEl.style.left=(80+Math.random()*180)+'px';
+  wEl.style.display='block';
+  weaponOnGround=true;
+  document.getElementById('weaponMsg').innerText='⚠️ WEAPON DROPPED! '+randomW+' - Walk over it to pick it!';
+  document.getElementById('msg').innerText='⚠️ WEAPON DROPPED! Go pick it!';
+}
+
+function checkPickup(){
+  if(!weaponOnGround) return;
+  let wEl=document.getElementById('weapon');
+  let wx=parseInt(wEl.style.left);
+  // Eugene picks up?
+  if(Math.abs(p1.x - wx) < 40){
+    p1Weapon=3;
+    p1.el.classList.add('hasWeapon');
+    p1.el.querySelector('.arm.rightArm').innerText=currentWeapon;
+    weaponOnGround=false; wEl.style.display='none';
+    document.getElementById('weaponMsg').innerText='🔥 EUGENE PICKED '+currentWeapon+'! 3 hits! POW!';
+    document.getElementById('msg').innerText='🔥 EUGENE HAS WEAPON!';
+    return;
+  }
+  // Javan picks up?
+  if(Math.abs(p2.x - wx) < 40){
+    p2Weapon=3;
+    p2.el.classList.add('hasWeapon');
+    p2.el.querySelector('.arm.rightArm').innerText=currentWeapon;
+    weaponOnGround=false; wEl.style.display='none';
+    document.getElementById('weaponMsg').innerText='🔥 JAVAN PICKED '+currentWeapon+'! 3 hits! POW!';
+    document.getElementById('msg').innerText='🔥 JAVAN HAS WEAPON!';
+    return;
+  }
+}
+function switchMode(){
+  if(mode==='2P'){
+    mode='CPU';
+    document.getElementById('modeBtn').innerText='🤖 MODE: VS COMPUTER - TAP FOR 2 PLAYERS 👥';
+    document.getElementById('cpuInfo').style.display='block';
+    document.getElementById('msg').innerText='🤖 Computer is ON! Fight Javan CPU!';
+    p1.x=20; p2.x=300; p1.hp=100; p2.hp=100;
+    document.getElementById('h1').style.width='100%';
+    document.getElementById('h2').style.width='100%';
+  } else {
+    mode='2P';
+    document.getElementById('modeBtn').innerText='🎮 MODE: 2 PLAYERS - TAP TO PLAY VS COMPUTER 🤖';
+    document.getElementById('cpuInfo').style.display='none';
+    document.getElementById('msg').innerText='👥 2 Players Mode!';
+    p1.x=20; p2.x=300; p1.hp=100; p2.hp=100;
+    document.getElementById('h1').style.width='100%';
+    document.getElementById('h2').style.width='100%';
+  }
+}
+function computerPlay(){
+  if(mode!=='CPU') return;
+  if(p1.hp<=0 || p2.hp<=0) return;
+  let dist = p2.x - p1.x;
+  cpuTimer++;
+  if(dist > 90){ p2.x -= 3; }
+  else if(dist < 60){ p2.x += 3; }
+  if(cpuTimer % 180 === 0 && p2.y===0){ p2.y = 100; }
+  if(dist < 110 && cpuTimer % 45 === 0){
+    if(Math.random() > 0.5){ doPunch(p2,p1); } else { doKick(p2,p1); }
+  }
+}
+let audioCtx=null;
+function enableSound(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  audioCtx.resume();
+  document.getElementById('soundBtn').innerText='✅ SOUND ON!';
+  playPunch();
+}
+function playPunch(){
+  if(!audioCtx) return;
+  // POW! sound - low thump + noise
+  let t=audioCtx.currentTime;
+  let osc=audioCtx.createOscillator();
+  let gain=audioCtx.createGain();
+  osc.type='sine'; osc.frequency.setValueAtTime(180,t); osc.frequency.exponentialRampToValueAtTime(40,t+0.15);
+  gain.gain.setValueAtTime(0.8,t); gain.gain.exponentialRampToValueAtTime(0.01,t+0.2);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.2);
+  // Crack noise
+  let bufferSize=audioCtx.sampleRate*0.08;
+  let buffer=audioCtx.createBuffer(1,bufferSize,audioCtx.sampleRate);
+  let data=buffer.getChannelData(0);
+  for(let i=0;i<bufferSize;i++) data[i]=(Math.random()*2-1)*(1-i/bufferSize);
+  let noise=audioCtx.createBufferSource(); noise.buffer=buffer;
+  let nGain=audioCtx.createGain(); nGain.gain.value=0.5;
+  noise.connect(nGain); nGain.connect(audioCtx.destination); noise.start(t);
+}
+function playMiss(){
+  if(!audioCtx) return;
+  let t=audioCtx.currentTime;
+  let osc=audioCtx.createOscillator(); let g=audioCtx.createGain();
+  osc.type='sine'; osc.frequency.setValueAtTime(600,t); osc.frequency.exponentialRampToValueAtTime(200,t+0.1);
+  g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.1);
+  osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.1);
+}
+function press(k){keys[k]=true;}
+function release(k){keys[k]=false;}
+function doPunch(attacker,defender){
+  if(!audioCtx) enableSound();
+  if(defender.hp<=0) return;
+  attacker.el.classList.add('punching');
+  setTimeout(()=>attacker.el.classList.remove('punching'),200);
+  let dist=Math.abs(attacker.x-defender.x);
+  if(dist<110){
+    playPunch();
+    let dmg=10;
+let attackerWeapon = (attacker===p1 ? p1Weapon : p2Weapon);
+if(attackerWeapon){
+  dmg=25; // Weapon punch = 25 damage!
+  if(attacker===p1){ p1Weapon--; if(p1Weapon<=0){ p1.el.classList.remove('hasWeapon'); p1.el.querySelector('.arm.rightArm').innerText='✊'; document.getElementById('weaponMsg').innerText='💥 Eugene weapon broke!'; } }
+  else { p2Weapon--; if(p2Weapon<=0){ p2.el.classList.remove('hasWeapon'); p2.el.querySelector('.arm.rightArm').innerText='✊'; document.getElementById('weaponMsg').innerText='💥 Javan weapon broke!'; } }
+}
+defender.hp-=dmg;
+    defender.x+= (defender.x>attacker.x?30:-30);
+    defender.el.classList.add('hit');
+    setTimeout(()=>defender.el.classList.remove('hit'),200);
+    document.getElementById(defender===p1?'h1':'h2').style.width=defender.hp+'%';
+    document.getElementById('msg').innerText = dmg===25 ? '💥 BOOM! '+(attacker===p1?'EUGENE':'JAVAN')+' SMASHES WITH '+currentWeapon+'! 25 DAMAGE!' : '💥 POW! '+(attacker===p1?'EUGENE':'JAVAN')+' PUNCHES!';
+    if(defender.hp<=0){document.getElementById('msg').innerText=(attacker===p1?'🏆 EUGENE WINS!':'🏆 JAVAN WINS!')+' - Tap Restart';}
+  } else { playMiss(); document.getElementById('msg').innerText='Whoosh! Too far! Move closer!'; }
+}
+function doKick(attacker,defender){
+  if(!audioCtx) enableSound();
+  if(defender.hp<=0) return;
+  attacker.el.classList.add('kicking');
+  setTimeout(()=>attacker.el.classList.remove('kicking'),250);
+  let dist=Math.abs(attacker.x-defender.x);
+  if(dist<120){
+    playPunch();
+    defender.hp-=15;
+    defender.x+= (defender.x>attacker.x?40:-40);
+    defender.el.classList.add('hit');
+    setTimeout(()=>defender.el.classList.remove('hit'),250);
+    document.getElementById(defender===p1?'h1':'h2').style.width=defender.hp+'%';
+    document.getElementById('msg').innerText='🦵 BOOM! '+(attacker===p1?'EUGENE':'JAVAN')+' KICKS!';
+    if(defender.hp<=0){document.getElementById('msg').innerText=(attacker===p1?'🏆 EUGENE WINS!':'🏆 JAVAN WINS!')+' - Tap Restart';}
+  } else { playMiss(); document.getElementById('msg').innerText='Missed kick! Move closer!'; }
+}
+function loop(){
+  // --- EUGENE MOVEMENT + WALK ---
+  let p1Moving=false;
+  if(keys['a']){ p1.x-=4; p1Moving=true; }
+  if(keys['d']){ p1.x+=4; p1Moving=true; }
+  if(keys['w'] && p1.y==0) p1.y=100;
+  if(p1Moving){
+    p1.el.classList.add('walking');
+  } else {
+    p1.el.classList.remove('walking');
+  }
+
+  // --- JAVAN MOVEMENT + WALK ---
+  let p2Moving=false;
+  if(mode==='2P'){
+    if(keys['left']){ p2.x-=4; p2Moving=true; }
+    if(keys['right']){ p2.x+=4; p2Moving=true; }
+    if(keys['up'] && p2.y==0) p2.y=100;
+  }
+  computerPlay();
+  // If computer is moving Javan, make him walk too
+  if(mode==='CPU'){
+    // Check if computer moved - we check distance to Eugene changed
+    // Simple trick: if computer is far, he is walking
+    if(Math.abs(p2.x - p1.x) > 90) p2Moving=true;
+  }
+  if(p2Moving){
+    p2.el.classList.add('walking');
+  } else {
+    p2.el.classList.remove('walking');
+  }
+
+  if(p1.y>0) p1.y-=4;
+  if(p2.y>0) p2.y-=4;
+  if(p1.x<0) p1.x=0; if(p1.x>320) p1.x=320;
+  if(p2.x<0) p2.x=0; if(p2.x>320) p2.x=320;
+  p1.el.style.left=p1.x+'px'; p1.el.style.bottom=(40+p1.y)+'px';
+  p2.el.style.left=p2.x+'px'; p2.el.style.bottom=(40+p2.y)+'px';
+  weaponTimer++;
+if(weaponTimer % 600 === 0){ spawnWeapon(); }
+checkPickup();
+  requestAnimationFrame(loop);
+  }
+  computerPlay();
+  if(p1.y>0) p1.y-=4;
+  if(p2.y>0) p2.y-=4;
+  if(p1.x<0) p1.x=0; if(p1.x>320) p1.x=320;
+  if(p2.x<0) p2.x=0; if(p2.x>320) p2.x=320;
+  p1.el.style.left=p1.x+'px'; p1.el.style.bottom=(40+p1.y)+'px';
+  p2.el.style.left=p2.x+'px'; p2.el.style.bottom=(40+p2.y)+'px';
+  crowdCheer();
+  // Skulls glow red when fight gets dangerous
+let skullBg=document.getElementById('skullBg');
+if(skullBg){
+  if(p1.hp < 30 || p2.hp < 30){
+    skullBg.style.filter='drop-shadow(0 0 10px red)';
+    let skulls=document.querySelectorAll('.skull');
+    skulls.forEach(s=>{ s.style.opacity='0.8'; });
+  } else {
+    skullBg.style.filter='none';
+  }
+}
+  requestAnimationFrame(loop);
+
+loop();
+</script>
+</body>
+</html>
